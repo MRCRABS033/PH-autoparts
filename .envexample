@@ -1,0 +1,5 @@
+# Copia este archivo a .env y ajusta los valores para desarrollo local.
+# En produccion, usa variables de entorno del sistema o del host.
+
+ConnectionStrings__Inventory=Data Source=inventory.db
+Admin__Password=coloca-una-clave-segura

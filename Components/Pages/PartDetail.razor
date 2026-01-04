@@ -1,0 +1,82 @@
+@page "/inventario/{id:int}"
+@rendermode InteractiveServer
+@using BlazorSample.Data
+@using BlazorSample.Models
+@using Microsoft.EntityFrameworkCore
+@inject InventoryDbContext Db
+
+<PageTitle>Detalle de pieza</PageTitle>
+
+@if (isLoading)
+{
+    <p><em>Cargando...</em></p>
+}
+else if (part is null)
+{
+    <p><em>La pieza no existe.</em></p>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-12 col-lg-5">
+            @if (!string.IsNullOrWhiteSpace(part.ImagePath))
+            {
+                <img class="img-fluid rounded border" src="@part.ImagePath" alt="Imagen de la pieza @part.Name" />
+            }
+            else
+            {
+                <div class="border rounded p-4 text-center text-muted">Sin imagen</div>
+            }
+        </div>
+        <div class="col-12 col-lg-7">
+            <h1 class="h3">@part.Name</h1>
+            <table class="table">
+                <tbody>
+                    <tr>
+                        <th scope="row">Codigo</th>
+                        <td>@part.Code</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Marca</th>
+                        <td>@part.Brand</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Modelo</th>
+                        <td>@part.Model</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Ano</th>
+                        <td>@part.Year</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Precio</th>
+                        <td>@part.Price.ToString("C")</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Cantidad</th>
+                        <td>@part.Quantity</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Disponible</th>
+                        <td>@(part.Available ? "Si" : "No")</td>
+                    </tr>
+                </tbody>
+            </table>
+            <a class="btn btn-outline-secondary" href="/inventario">Volver</a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Part? part;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        part = await Db.Parts.AsNoTracking().FirstOrDefaultAsync(p => p.Id == Id);
+        isLoading = false;
+    }
+}

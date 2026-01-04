@@ -1,0 +1,160 @@
+@page "/"
+@page "/inventario"
+@rendermode InteractiveServer
+@using BlazorSample.Data
+@using BlazorSample.Models
+@using Microsoft.EntityFrameworkCore
+@inject InventoryDbContext Db
+
+<PageTitle>Inventario</PageTitle>
+
+<h1>Inventario</h1>
+
+<div class="row g-3 align-items-end mb-3">
+    <div class="col-12 col-lg-6">
+        <label class="form-label" for="search">Buscar</label>
+        <input id="search" class="form-control" @bind="search" placeholder="Codigo, nombre, marca o modelo" />
+    </div>
+    <div class="col-6 col-lg-2">
+        <label class="form-label" for="pageSize">Por pagina</label>
+        <select id="pageSize" class="form-select" @bind="pageSize">
+            <option value="10">10</option>
+            <option value="20">20</option>
+            <option value="50">50</option>
+        </select>
+    </div>
+    <div class="col-6 col-lg-2">
+        <label class="form-label">Resultados</label>
+        <div class="form-control-plaintext">@totalCount piezas</div>
+    </div>
+    <div class="col-12 col-lg-2 d-flex gap-2">
+        <button class="btn btn-outline-primary w-100" @onclick="ApplyFiltersAsync">Buscar</button>
+        <button class="btn btn-outline-secondary w-100" @onclick="ClearFiltersAsync">Limpiar</button>
+    </div>
+</div>
+
+@if (parts.Count == 0)
+{
+    <p><em>No hay piezas registradas.</em></p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Codigo</th>
+                    <th>Nombre</th>
+                    <th>Marca</th>
+                    <th>Modelo</th>
+                    <th>Ano</th>
+                    <th class="text-end">Precio</th>
+                    <th class="text-end">Cantidad</th>
+                    <th>Disponible</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var part in filteredParts)
+                {
+                    <tr>
+                        <td>
+                            <a href="/inventario/@part.Id">@part.Code</a>
+                        </td>
+                        <td>
+                            <a href="/inventario/@part.Id">@part.Name</a>
+                        </td>
+                        <td>@part.Brand</td>
+                        <td>@part.Model</td>
+                        <td>@part.Year</td>
+                        <td class="text-end">@part.Price.ToString("C")</td>
+                        <td class="text-end">@part.Quantity</td>
+                        <td>@(part.Available ? "Si" : "No")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center">
+        <div>Pagina @currentPage de @totalPages</div>
+        <div class="btn-group">
+            <button class="btn btn-outline-secondary" disabled="@(currentPage <= 1)" @onclick="PrevPageAsync">Anterior</button>
+            <button class="btn btn-outline-secondary" disabled="@(currentPage >= totalPages)" @onclick="NextPageAsync">Siguiente</button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Part> parts = new();
+    private string search = string.Empty;
+    private int totalCount;
+    private int currentPage = 1;
+    private int pageSize = 10;
+    private int totalPages = 1;
+
+    private IEnumerable<Part> filteredParts => parts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadPartsAsync();
+    }
+
+    private async Task LoadPartsAsync()
+    {
+        var query = Db.Parts.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query = query.Where(part =>
+                part.Code.Contains(search) ||
+                part.Name.Contains(search) ||
+                part.Brand.Contains(search) ||
+                part.Model.Contains(search));
+        }
+
+        totalCount = await query.CountAsync();
+        totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
+        currentPage = Math.Min(currentPage, totalPages);
+
+        parts = await query
+            .OrderBy(part => part.Name)
+            .ThenBy(part => part.Code)
+            .Skip((currentPage - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync();
+    }
+
+    private async Task ApplyFiltersAsync()
+    {
+        currentPage = 1;
+        await LoadPartsAsync();
+    }
+
+    private async Task ClearFiltersAsync()
+    {
+        search = string.Empty;
+        currentPage = 1;
+        await LoadPartsAsync();
+    }
+
+    private async Task PrevPageAsync()
+    {
+        if (currentPage <= 1)
+        {
+            return;
+        }
+
+        currentPage--;
+        await LoadPartsAsync();
+    }
+
+    private async Task NextPageAsync()
+    {
+        if (currentPage >= totalPages)
+        {
+            return;
+        }
+
+        currentPage++;
+        await LoadPartsAsync();
+    }
+}
