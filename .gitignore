@@ -9,5 +9,7 @@ obj/
 *.sln.docstates
 .DS_Store
 inventory.db
+inventory.db-shm
+inventory.db-wal
 wwwroot/uploads/
 .env
